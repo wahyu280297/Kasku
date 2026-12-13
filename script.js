@@ -71,15 +71,34 @@ function formatRupiah(num) {
 
 function formatTanggal(dateStr) {
   if (!dateStr) return "-";
-  const [y, m, d] = dateStr.split("-");
-  const bulan = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-  return `${d} ${bulan[parseInt(m, 10) - 1]} ${y}`;
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dateObj = new Date(y, m - 1, d);
+  const namaHari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+  const namaBulan = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+  ];
+  const hari = namaHari[dateObj.getDay()];
+  return `${hari}, ${String(d).padStart(2, "0")} ${namaBulan[m - 1]} ${y}`;
 }
 
 function formatNamaBulan(ym) {
   const [y, m] = ym.split("-");
-  const namaBulan = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+  const namaBulan = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+  ];
   return `${namaBulan[parseInt(m, 10) - 1]} ${y}`;
+}
+
+function renderHeaderDate() {
+  const el = document.getElementById("liveFullDate");
+  if (!el) return;
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const dd = String(now.getDate()).padStart(2, "0");
+  el.textContent = formatTanggal(`${yyyy}-${mm}-${dd}`);
 }
 
 function setTxType(type) {
@@ -424,7 +443,7 @@ function exportCSV() {
   const rows = [["Tanggal", "Jenis", "Kategori", "Keterangan", "Nominal"]];
   data.forEach(tx => {
     rows.push([
-      tx.date,
+      `"${formatTanggal(tx.date)}"`,
       tx.type === "income" ? "Pendapatan" : "Pengeluaran",
       `"${tx.category}"`,
       `"${tx.title.replace(/"/g, '""')}"`,
@@ -541,6 +560,7 @@ function resetData() {
 
 // Inisialisasi Awal
 applySavedTheme();
+renderHeaderDate();
 document.getElementById("txDate").valueAsDate = new Date();
 document.getElementById("budgetInput").value = monthlyBudget;
 setTxType("income");

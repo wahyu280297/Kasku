@@ -133,8 +133,8 @@ body {
 }
 
 .brand-icon {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 10px;
   background: linear-gradient(135deg, var(--primary), var(--primary-dark));
   color: #ffffff;
@@ -143,6 +143,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .brand h1 {
@@ -155,8 +156,21 @@ body {
 }
 
 .brand small {
+  display: block;
   color: var(--text-muted);
   font-size: 0.78rem;
+}
+
+.live-date {
+  display: inline-block;
+  margin-top: 0.3rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  padding: 0.12rem 0.6rem;
+  border-radius: 999px;
 }
 
 .header-actions {
@@ -669,7 +683,7 @@ body {
 }
 
 .tx-meta {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
 }
 
