@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KasKu - Catatan Pendapatan &amp; Pengeluaran</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">Rp</div>
+        <div>
+          <h1>Kas<span>Ku</span></h1>
+          <small>Catatan Pendapatan &amp; Pengeluaran</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <select id="themeSelect" class="select-pill" aria-label="Pilih Tema" onchange="changeTheme(this.value)">
+          <option value="light">Tema: Biru</option>
+          <option value="dark">Tema: Gelap</option>
+          <option value="emerald">Tema: Hijau</option>
+          <option value="violet">Tema: Ungu</option>
+        </select>
+        <select id="monthFilter" class="select-pill" onchange="renderAll()">
+          <option value="all">Semua Bulan</option>
+        </select>
+        <button class="btn-ghost" onclick="exportCSV()">Export CSV</button>
+        <button class="btn-ghost btn-backup" onclick="exportBackupJSON()">Backup JSON</button>
+        <button class="btn-ghost btn-restore" onclick="triggerRestoreJSON()">Restore JSON</button>
+        <input type="file" id="restoreFileInput" accept=".json,application/json" style="display:none;" onchange="importBackupJSON(event)">
+        <button class="btn-ghost btn-danger-outline" onclick="resetData()">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Ringkasan KPI -->
+    <section class="kpi-grid">
+      <div class="kpi-card balance">
+        <div class="kpi-header">
+          <span>Saldo Bersih</span>
+          <span class="kpi-badge" id="txCountBadge">0 transaksi</span>
+        </div>
+        <div class="kpi-amount" id="kpiBalance">Rp 0</div>
+        <div class="kpi-sub" id="kpiSavingRate">Rasio tabungan: 0%</div>
+      </div>
+
+      <div class="kpi-card income">
+        <div class="kpi-header">
+          <span>Total Pendapatan</span>
+          <span class="kpi-badge">+ Masuk</span>
+        </div>
+        <div class="kpi-amount" id="kpiIncome">Rp 0</div>
+        <div class="kpi-sub" id="kpiIncomeCount">0 transaksi pemasukan</div>
+      </div>
+
+      <div class="kpi-card expense">
+        <div class="kpi-header">
+          <span>Total Pengeluaran</span>
+          <span class="kpi-badge">- Keluar</span>
+        </div>
+        <div class="kpi-amount" id="kpiExpense">Rp 0</div>
+        <div class="kpi-sub" id="kpiExpenseCount">0 transaksi pengeluaran</div>
+      </div>
+    </section>
+
+    <!-- Pengingat Batas Anggaran Bulanan -->
+    <section class="panel budget-panel" id="budgetPanel">
+      <div class="panel-header-flex">
+        <div>
+          <h2 class="panel-title">Batas Anggaran Bulanan <span class="budget-period-tag" id="budgetPeriodLabel"></span></h2>
+          <p class="budget-desc" id="budgetStatusText">Atur batas maksimal pengeluaran bulananmu.</p>
+        </div>
+        <div class="budget-controls">
+          <input type="number" id="budgetInput" class="input-sm budget-input" min="0" step="50000" placeholder="Target Rp...">
+          <button type="button" class="btn-budget-save" onclick="saveBudgetLimit()">Simpan Target</button>
+        </div>
+      </div>
+      <div class="budget-track">
+        <div class="budget-fill" id="budgetFill" style="width: 0%"></div>
+      </div>
+      <div class="budget-foot">
+        <span id="budgetUsedText">Terpakai: Rp 0</span>
+        <span id="budgetRemainText">Sisa: Rp 0</span>
+      </div>
+    </section>
+
+    <!-- Area Form Input / Edit & Grafik Visual -->
+    <section class="main-grid">
+      <!-- Form Tambah / Edit Transaksi -->
+      <div class="panel" id="formPanel">
+        <div class="panel-header-flex">
+          <h2 class="panel-title" id="formTitle">Catat Transaksi Baru</h2>
+          <span class="edit-badge" id="editModeBadge" style="display:none;">Mode Edit</span>
+        </div>
+
+        <form id="txForm" onsubmit="handleFormSubmit(event)">
+          <div class="type-toggle">
+            <button type="button" id="btnTypeIncome" class="type-btn active-income" onclick="setTxType('income')">
+              + Pendapatan
+            </button>
+            <button type="button" id="btnTypeExpense" class="type-btn" onclick="setTxType('expense')">
+              - Pengeluaran
+            </button>
+          </div>
+
+          <div class="form-group">
+            <label for="txTitle">Keterangan / Nama Transaksi</label>
+            <input type="text" id="txTitle" required placeholder="Contoh: Penjualan Harian / Beli Stok">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="txAmount">Nominal (Rp)</label>
+              <input type="number" id="txAmount" required min="1" placeholder="150000">
+            </div>
+            <div class="form-group">
+              <label for="txDate">Tanggal</label>
+              <input type="date" id="txDate" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="txCategory">Kategori</label>
+            <select id="txCategory" required></select>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-submit" id="submitBtn">Simpan Pendapatan</button>
+            <button type="button" class="btn-cancel-edit" id="cancelEditBtn" style="display:none;" onclick="cancelEdit()">
+              Batal
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Visualisasi Rasio & Kategori -->
+      <div class="panel">
+        <div class="panel-header-flex">
+          <h2 class="panel-title">Ringkasan Arus Kas</h2>
+          <span class="ratio-label" id="ratioText">0% Masuk / 0% Keluar</span>
+        </div>
+
+        <div class="ratio-bar-track">
+          <div class="ratio-bar-in" id="barIn" style="width: 50%"></div>
+          <div class="ratio-bar-out" id="barOut" style="width: 50%"></div>
+        </div>
+        <div class="ratio-legend">
+          <span><i class="dot dot-in"></i>Pendapatan</span>
+          <span><i class="dot dot-out"></i>Pengeluaran</span>
+        </div>
+
+        <h3 class="sub-title">Rincian Pengeluaran per Kategori</h3>
+        <div id="categoryBreakdown" class="breakdown-list"></div>
+      </div>
+    </section>
+
+    <!-- Daftar Riwayat Transaksi -->
+    <section class="panel">
+      <div class="panel-header-flex">
+        <h2 class="panel-title">Riwayat Transaksi</h2>
+        <div class="filter-bar">
+          <input type="text" id="searchInput" class="input-sm" placeholder="Cari keterangan..." oninput="renderList()">
+          <select id="typeFilter" class="input-sm" onchange="renderList()">
+            <option value="all">Semua Jenis</option>
+            <option value="income">Pendapatan</option>
+            <option value="expense">Pengeluaran</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="txList" class="tx-list"></div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
